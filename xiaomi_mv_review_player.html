@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小谜 · TUI MV 检查播放器</title>
+<style>
+:root{--bg:#080b16;--panel:#10172a;--line:#263454;--cyan:#72e7ff;--pink:#ff668d;--gold:#ffd66b;--muted:#8b9ab8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#182347 0,#080b16 55%);color:#e8efff;font:14px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;min-height:100vh}
+main{max-width:1100px;margin:auto;padding:22px 16px 34px}
+header{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+h1{font-size:20px;letter-spacing:.08em;margin:0;color:#f4f7ff}header p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.tag{border:1px solid #3b527f;border-radius:99px;padding:5px 10px;color:var(--cyan);font-size:11px}
+.screen{position:relative;background:#050812;border:1px solid #34466c;border-radius:14px;overflow:hidden;box-shadow:0 18px 60px #0009}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pixelated}
+.overlay{position:absolute;left:14px;top:12px;color:#91a7ce;font-size:11px;text-shadow:0 1px 4px #000}
+.overlay b{color:var(--cyan);font-weight:600}
+.bottom-overlay{position:absolute;right:14px;bottom:12px;color:#9aa9c8;font-size:11px;text-align:right;text-shadow:0 1px 4px #000}
+.controls,.info{background:linear-gradient(180deg,#111a30,#0c1222);border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:12px}
+.buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{background:#1b2947;color:#eaf2ff;border:1px solid #405782;border-radius:8px;padding:8px 13px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--cyan);color:var(--cyan)}button.primary{background:#163b55;border-color:#3b9bb8;color:#b8f5ff}
+input[type=range]{width:100%;accent-color:#75dfff;cursor:pointer}
+.timeline{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-top:12px}
+.time{color:#9eafd0;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.markers{display:flex;justify-content:space-between;gap:5px;margin-top:5px;color:#7587aa;font-size:10px}
+.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cell{background:#0a1020;border:1px solid #202d4b;border-radius:8px;padding:9px}
+.cell small{display:block;color:#8092b7;font-size:10px;margin-bottom:3px}.cell strong{color:#e7f1ff;font-size:12px}
+.note{color:#9aabc9;font-size:12px;margin:10px 2px 0}
+.switch{display:flex;align-items:center;gap:6px;color:#9aabc9;font-size:12px;margin-left:auto}
+@media(max-width:650px){main{padding:14px 10px}.meta{grid-template-columns:repeat(2,1fr)}.timeline{grid-template-columns:1fr}.time{justify-self:end}.tag{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>小谜 / WORLD.EXECUTE(ME);</h1><p>TERMINAL VISUAL PLAYBACK · REVIEW BUILD 02</p></div>
+ <span class="tag">LOCAL HTML · NO INSTALL</span>
+</header>
+<section class="screen">
+ <canvas id="stage" width="960" height="540" aria-label="小谜终端动画画面"></canvas>
+ <div class="overlay">SYS:// <b id="sceneTop">BOOT_SEQUENCE</b><br>SUBJECT: XIAOMI · RENDER: LIVE</div>
+ <div class="bottom-overlay" id="corner">FRAME 0000<br>SIMULATION ACTIVE</div>
+</section>
+<section class="controls">
+ <div class="buttons">
+  <button class="primary" id="play">▶ 播放</button>
+  <button id="restart">↺ 重播</button>
+  <button id="back">− 5 秒</button>
+  <button id="forward">+ 5 秒</button>
+  <label class="switch"><input id="debug" type="checkbox" checked> 核查信息</label>
+  <label class="switch">速度
+   <select id="speed" style="background:#0a1020;color:#dceaff;border:1px solid #405782;border-radius:6px;padding:5px">
+    <option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+   </select>
+  </label>
+ </div>
+ <div class="timeline">
+  <input id="seek" type="range" min="0" max="240" step=".1" value="0">
+  <span class="time" id="clock">00:00 / 04:00</span>
+ </div>
+ <div class="markers"><span>BOOT</span><span>OBJECT</span><span>EXECUTION</span><span>CAT MODULE</span><span>SIMULATION</span><span>LOVE</span><span>GLITCH</span><span>FINAL</span></div>
+</section>
+<section class="info" id="info">
+ <div class="meta">
+  <div class="cell"><small>当前场景</small><strong id="scene">BOOT_SEQUENCE</strong></div>
+  <div class="cell"><small>动作状态</small><strong id="action">IDLE</strong></div>
+  <div class="cell"><small>时间位置</small><strong id="position">00:00.0</strong></div>
+  <div class="cell"><small>渲染帧</small><strong id="frame">0000</strong></div>
+ </div>
+ <p class="note" id="desc">启动序列：系统唤醒，小谜等待连接。</p>
+</section>
+<p class="note">说明：这是可独立运行的视觉检查版。页面不包含歌曲音源；请在本地另行播放正版音轨。当前 4 分钟时间轴是策划占位，尚未按歌曲实际波形逐秒校准。</p>
+</main>
+<script>
+(()=>{
+const c=document.getElementById('stage'),ctx=c.getContext('2d');
+const $=id=>document.getElementById(id);
+const W=960,H=540,D=240;
+let t=0,playing=false,last=0,raf=0,frame=0;
+const scenes=[
+ [0,20,'BOOT_SEQUENCE','IDLE','系统唤醒。小谜从待机界面睁开眼睛。'],
+ [20,48,'OBJECT_BUILD','OPEN','对象构建：字符、光点与主体轮廓逐步生成。'],
+ [48,82,'EXECUTION','WAVE','执行阶段：能量线与终端指令向外扩散。'],
+ [82,112,'CAT_MODULE','CAT_PURR','猫咪模块启动，耳朵与尾巴进入节奏动作。'],
+ [112,150,'SIMULATION','DANCE','模拟空间：星点旋转，裙摆与发丝随节奏摆动。'],
+ [150,184,'LOVE_PROTOCOL','HEART','LOVE 协议：心形与金红色粒子聚合。'],
+ [184,216,'GLITCH_OVERLOAD','GLITCH','故障过载：画面错位、扫描线与数据碎片。'],
+ [216,240,'FINAL_PROCESS','FADE','最终进程：光芒收束，小谜留下终端签名。']
+];
+const stars=Array.from({length:130},(_,i)=>({x:(i*137.51)%W,y:(i*79.17)%H,z:.4+(i%7)*.18,p:i*1.7}));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,p)=>a+(b-a)*p;
+function sceneAt(x){return scenes.find(s=>x>=s[0]&&x<s[1])||scenes[7]}
+function text(s,x,y,size=16,color='#8feaff',align='left'){ctx.font=`${size}px monospace`;ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(s,x,y)}
+function line(x1,y1,x2,y2,color='#294b75',w=1){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function heart(x,y,r,color){ctx.save();ctx.translate(x,y);ctx.scale(r/15,r/15);ctx.beginPath();ctx.moveTo(0,12);ctx.bezierCurveTo(-34,-10,-16,-28,0,-12);ctx.bezierCurveTo(16,-28,34,-10,0,12);ctx.fillStyle=color;ctx.fill();ctx.restore()}
+function drawGirl(x,y,scale,pose,tm,glitch=0){
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ const bob=Math.sin(tm*5)*2, sway=Math.sin(tm*2.6)*4;
+ // hair behind body
+ ctx.fillStyle='#b7c7e7';ctx.strokeStyle='#d8e5ff';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(-37,-80);ctx.quadraticCurveTo(-72,-35,-59,44);ctx.quadraticCurveTo(-61,85,-83,111);ctx.quadraticCurveTo(-31,101,-25,48);ctx.lineTo(26,46);ctx.quadraticCurveTo(44,91,76,106);ctx.quadraticCurveTo(54,45,57,-28);ctx.quadraticCurveTo(48,-91,0,-99);ctx.fill();ctx.stroke();
+ // tail
+ ctx.strokeStyle='#d7e4ff';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(34,49);ctx.bezierCurveTo(86,62,88,5+sway,63,-7+sway);ctx.stroke();
+ ctx.strokeStyle='#9beaff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(35,49);ctx.bezierCurveTo(82,60,82,7+sway,62,-6+sway);ctx.stroke();
+ // ears
+ ctx.fillStyle='#dce8ff';ctx.strokeStyle='#dce8ff';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(-34,-77);ctx.lineTo(-50,-123);ctx.lineTo(-9,-96);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.moveTo(20,-96);ctx.lineTo(51,-127);ctx.lineTo(48,-73);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#ff8ba9';ctx.beginPath();ctx.moveTo(-35,-88);ctx.lineTo(-43,-112);ctx.lineTo(-20,-96);ctx.fill();
+ ctx.beginPath();ctx.moveTo(32,-96);ctx.lineTo(45,-114);ctx.lineTo(43,-87);ctx.fill();
+ // dress and sleeves
+ ctx.fillStyle='#394e78';ctx.strokeStyle='#b7d9ff';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(-24,-26);ctx.lineTo(23,-26);ctx.lineTo(47,61);ctx.quadraticCurveTo(0,82,-48,61);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.fillStyle='#e2eaff';
+ ctx.beginPath();ctx.moveTo(-24,-22);ctx.lineTo(-59,0);ctx.lineTo(-43,37);ctx.lineTo(-23,24);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(23,-22);ctx.lineTo(59,0);ctx.lineTo(44,37);ctx.lineTo(24,24);ctx.closePath();ctx.fill();ctx.stroke();
+ // collar / bow
+ ctx.fillStyle='#ff6e93';ctx.beginPath();ctx.moveTo(-13,-27);ctx.lineTo(0,-10);ctx.lineTo(13,-27);ctx.lineTo(0,-21);ctx.closePath();ctx.fill();
+ // face
+ ctx.fillStyle='#f2dce5';ctx.strokeStyle='#f7eaff';
+ ctx.beginPath();ctx.ellipse(0,-62+bob,35,39,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+ // bangs
+ ctx.fillStyle='#c5d4f1';ctx.beginPath();ctx.moveTo(-35,-70);ctx.quadraticCurveTo(-40,-112,2,-108);ctx.quadraticCurveTo(39,-105,36,-68);ctx.lineTo(17,-78);ctx.lineTo(3,-56);ctx.lineTo(-8,-78);ctx.lineTo(-25,-60);ctx.closePath();ctx.fill();
+ // heterochromia
+ const blink=(Math.sin(tm*1.4)>0.985)?0.12:1;
+ ctx.fillStyle='#f8f9ff';ctx.beginPath();ctx.ellipse(-14,-62+bob,8,9*blink,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(14,-62+bob,8,9*blink,0,0,7);ctx.fill();
+ ctx.fillStyle='#ff536e';ctx.beginPath();ctx.ellipse(-14,-62+bob,4.2,7*blink,0,0,7);ctx.fill();
+ ctx.fillStyle='#ffd15e';ctx.beginPath();ctx.ellipse(14,-62+bob,4.2,7*blink,0,0,7);ctx.fill();
+ ctx.fillStyle='#202941';ctx.fillRect(-15,-66+bob,2,5);ctx.fillRect(13,-66+bob,2,5);
+ ctx.strokeStyle='#a64f72';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-5,-42+bob);ctx.quadraticCurveTo(0,-38,6,-43);ctx.stroke();
+ // hair accessory star
+ text('✦',-25,-94,18,'#ffd76c','center');
+ // pose arms
+ ctx.strokeStyle='#f2dce5';ctx.lineWidth=8;ctx.lineCap='round';
+ if(pose==='WAVE'||pose==='OPEN'||pose==='HEART'){
+  let armY=pose==='WAVE'?-69:-37;
+  ctx.beginPath();ctx.moveTo(34,-15);ctx.quadraticCurveTo(62,-35,54,armY);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(54,armY);ctx.lineTo(48,armY-13);ctx.stroke();
+ }else{
+  ctx.beginPath();ctx.moveTo(-31,-13);ctx.lineTo(-48,17);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(31,-13);ctx.lineTo(48,17);ctx.stroke();
+ }
+ ctx.restore();
+}
+function draw(){
+ const s=sceneAt(t),local=(t-s[0])/(s[1]-s[0]);frame++;
+ ctx.fillStyle='#050914';ctx.fillRect(0,0,W,H);
+ // subtle grid
+ ctx.strokeStyle='#101d35';ctx.lineWidth=1;
+ for(let x=0;x<W;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+ for(let y=0;y<H;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ stars.forEach(a=>{let yy=(a.y+t*18*a.z)%H;ctx.globalAlpha=.25+.55*(.5+.5*Math.sin(t*2+a.p));ctx.fillStyle='#a9dcff';ctx.fillRect(a.x,yy,2*a.z,2*a.z)});ctx.globalAlpha=1;
+ // horizon rings
+ ctx.save();ctx.translate(480,285);ctx.strokeStyle='#1b4770';ctx.lineWidth=1;
+ for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(0,0,125+i*47,44+i*18,Math.sin(t*.3)*.12,0,Math.PI*2);ctx.stroke()}ctx.restore();
+ text('WORLD.EXECUTE(ME);',480,66,23,'#b7eaff','center');
+ text('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',480,88,12,'#34547a','center');
+ // scene effects
+ if(s[2]==='OBJECT_BUILD'||s[2]==='EXECUTION'){
+  for(let i=0;i<24;i++){let a=t*1.4+i*Math.PI*2/24,r=110+Math.sin(t*3+i)*24;let x=480+Math.cos(a)*r,y=285+Math.sin(a)*r*.55;ctx.fillStyle=i%3?'#6ce8ff':'#ffd36b';ctx.fillRect(x,y,3,3)}
+  for(let i=0;i<8;i++)text(['const','object','=>','{','render','true','}',';'][i],90+i*105,145+(i%2)*20,12,'#557ca8');
+ }
+ if(s[2]==='CAT_MODULE'){for(let i=0;i<6;i++)heart(170+i*125,150+Math.sin(t*3+i)*18,8,'#ff668d')}
+ if(s[2]==='LOVE_PROTOCOL'){for(let i=0;i<13;i++){let a=t*1.2+i*6.28/13;heart(480+Math.cos(a)*170,270+Math.sin(a)*90,10,'#ff557f')}text('LOVE = TRUE ?',480,150,19,'#ffd66b','center')}
+ if(s[2]==='GLITCH_OVERLOAD'){
+  for(let i=0;i<10;i++){let yy=(i*53+t*85)%H;ctx.fillStyle=i%2?'#ff416d':'#4ce7ff';ctx.globalAlpha=.28;ctx.fillRect((i*91+t*43)%W,yy,150+(i%3)*40,3)}ctx.globalAlpha=1;
+  for(let i=0;i<12;i++)text(['0xFF','ERROR','0101','NULL','♡','RETRY'][i%6],(i*83+t*29)%W,(i*47+t*17)%H,12,i%2?'#ff658e':'#64eaff');
+ }
+ let pose=s[3];if(s[2]==='FINAL_PROCESS')pose='FADE';
+ let gx=480+Math.sin(t*1.7)*10,gy=302+Math.sin(t*4)*3;
+ let alpha=s[2]==='FINAL_PROCESS'?1-local*.72:1;
+ ctx.globalAlpha=alpha;
+ drawGirl(gx,gy,1.16,pose,t,s[2]==='GLITCH_OVERLOAD'?1:0);
+ ctx.globalAlpha=1;
+ if(s[2]==='GLITCH_OVERLOAD'&&Math.sin(t*25)>0.45){ctx.globalAlpha=.24;drawGirl(gx+12,gy,1.16,pose,t);ctx.globalAlpha=1}
+ if(s[2]==='BOOT_SEQUENCE'){ctx.fillStyle='#091326';ctx.fillRect(0,420,960,120);text('INITIALIZING SUBJECT...',60,460,15,'#83dfff');text('AWAITING INPUT_',60,490,15,'#ffd66b')}
+ else if(s[2]==='FINAL_PROCESS'){text('THANK YOU FOR EXECUTING ME.',480,462,18,'#ffd66b','center');text('小谜 // PROCESS COMPLETE',480,490,12,'#91dfff','center')}
+ else {text(s[2],480,475,15,'#9fdfff','center');text(s[4],480,500,11,'#687fa8','center')}
+ if($('debug').checked){
+  ctx.fillStyle='#0a1325dd';ctx.fillRect(16,510,310,22);text(`SCENE:${s[2]}  ACTION:${s[3]}  T:${t.toFixed(1)}s`,25,526,11,'#a5c9e8');
+ }
+ $('sceneTop').textContent=s[2];$('scene').textContent=s[2];$('action').textContent=s[3];$('position').textContent=fmt(t,1);$('frame').textContent=String(frame).padStart(4,'0');$('corner').innerHTML=`FRAME ${String(frame).padStart(4,'0')}<br>${playing?'PLAYING':'PAUSED'} · ${Math.round(t/D*100)}%`;
+ $('desc').textContent=s[4];$('seek').value=t;$('clock').textContent=fmt(t,0)+' / 04:00';
+}
+function fmt(v,dec=0){let m=Math.floor(v/60),ss=v-m*60;return String(m).padStart(2,'0')+':'+(dec?ss.toFixed(dec).padStart(4,'0'):String(Math.floor(ss)).padStart(2,'0'))}
+function tick(now){if(!playing)return;if(!last)last=now;let dt=(now-last)/1000;last=now;t+=dt*Number($('speed').value);if(t>=D){t=D;playing=false;$('play').textContent='▶ 播放';last=0}draw();if(playing)raf=requestAnimationFrame(tick)}
+function start(){if(t>=D)t=0;playing=true;last=0;$('play').textContent='Ⅱ 暂停';cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
+$('play').onclick=()=>{if(playing){playing=false;last=0;cancelAnimationFrame(raf);$('play').textContent='▶ 播放';draw()}else start()};
+$('restart').onclick=()=>{playing=false;last=0;cancelAnimationFrame(raf);t=0;$('play').textContent='▶ 播放';draw()};
+$('back').onclick=()=>{t=clamp(t-5,0,D);draw()};$('forward').onclick=()=>{t=clamp(t+5,0,D);draw()};
+$('seek').oninput=e=>{t=Number(e.target.value);draw()};
+$('debug').onchange=draw;$('speed').onchange=()=>{last=0};
+window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.code==='Space'){e.preventDefault();$('play').click()}if(e.code==='ArrowLeft'){$('back').click()}if(e.code==='ArrowRight'){$('forward').click()}});
+draw();
+})();
+</script>
+</body>
+</html>
