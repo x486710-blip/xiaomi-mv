@@ -1,201 +1,111 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>小谜 · TUI MV 检查播放器</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070B14">
+<title>小谜 / WORLD.EXECUTE(ME); — CYBER AUDIO LAB</title>
 <style>
-:root{--bg:#080b16;--panel:#10172a;--line:#263454;--cyan:#72e7ff;--pink:#ff668d;--gold:#ffd66b;--muted:#8b9ab8}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#182347 0,#080b16 55%);color:#e8efff;font:14px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;min-height:100vh}
-main{max-width:1100px;margin:auto;padding:22px 16px 34px}
-header{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:14px;flex-wrap:wrap}
-h1{font-size:20px;letter-spacing:.08em;margin:0;color:#f4f7ff}header p{margin:4px 0 0;color:var(--muted);font-size:12px}
-.tag{border:1px solid #3b527f;border-radius:99px;padding:5px 10px;color:var(--cyan);font-size:11px}
-.screen{position:relative;background:#050812;border:1px solid #34466c;border-radius:14px;overflow:hidden;box-shadow:0 18px 60px #0009}
-canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pixelated}
-.overlay{position:absolute;left:14px;top:12px;color:#91a7ce;font-size:11px;text-shadow:0 1px 4px #000}
-.overlay b{color:var(--cyan);font-weight:600}
-.bottom-overlay{position:absolute;right:14px;bottom:12px;color:#9aa9c8;font-size:11px;text-align:right;text-shadow:0 1px 4px #000}
-.controls,.info{background:linear-gradient(180deg,#111a30,#0c1222);border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:12px}
-.buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button{background:#1b2947;color:#eaf2ff;border:1px solid #405782;border-radius:8px;padding:8px 13px;font:inherit;cursor:pointer}
-button:hover{border-color:var(--cyan);color:var(--cyan)}button.primary{background:#163b55;border-color:#3b9bb8;color:#b8f5ff}
-input[type=range]{width:100%;accent-color:#75dfff;cursor:pointer}
-.timeline{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-top:12px}
-.time{color:#9eafd0;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.markers{display:flex;justify-content:space-between;gap:5px;margin-top:5px;color:#7587aa;font-size:10px}
-.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.cell{background:#0a1020;border:1px solid #202d4b;border-radius:8px;padding:9px}
-.cell small{display:block;color:#8092b7;font-size:10px;margin-bottom:3px}.cell strong{color:#e7f1ff;font-size:12px}
-.note{color:#9aabc9;font-size:12px;margin:10px 2px 0}
-.switch{display:flex;align-items:center;gap:6px;color:#9aabc9;font-size:12px;margin-left:auto}
-@media(max-width:650px){main{padding:14px 10px}.meta{grid-template-columns:repeat(2,1fr)}.timeline{grid-template-columns:1fr}.time{justify-self:end}.tag{display:none}}
-</style>
-</head>
+:root{--bg:#070B14;--panel:#0a1220;--panel2:#0c1727;--line:#243747;--cyan:#76e6ef;--blue:#7a9dff;--violet:#a78bfa;--pink:#ff668c;--gold:#ffd77a;--muted:#79909e;--text:#d9e8ec;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:12px/1.45 var(--mono)}
+body{background-image:linear-gradient(#15243155 1px,transparent 1px),linear-gradient(90deg,#15243155 1px,transparent 1px);background-size:28px 28px}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:#0b1b29;border:1px solid #294554;padding:8px 11px;transition:.15s}button:hover,button.active{border-color:var(--cyan);color:var(--cyan);background:#102633}button.primary{background:#12313b;border-color:#367783;color:#bafaff}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px clamp(10px,2vw,24px);border-bottom:1px solid var(--line);background:#070b14ed;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.brand{min-width:0;display:flex;flex-direction:column;gap:3px}.brand strong{font-size:clamp(13px,2vw,17px);letter-spacing:.07em;color:#e8fbff;overflow-wrap:anywhere}.brand small,.muted{color:var(--muted)}
+.hudwave{display:flex;align-items:center;justify-content:center;gap:3px;height:30px;flex:1;min-width:100px}.hudwave i{display:block;width:2px;height:8px;background:var(--cyan);opacity:.8;animation:wave .8s ease-in-out infinite alternate}.hudwave i:nth-child(3n){animation-delay:.2s}.hudwave i:nth-child(2n){animation-delay:.4s}@keyframes wave{to{height:24px;opacity:.35}}
+.headright{display:flex;align-items:center;gap:12px;white-space:nowrap;color:var(--cyan);font-size:11px}
+main{max-width:1500px;margin:auto;padding:14px clamp(10px,2vw,24px) 24px}
+.panel{position:relative;border:1px solid var(--line);background:linear-gradient(145deg,#0b1522f5,#080f1af5);padding:12px;min-width:0}
+.panel:before,.panel:after{content:"";position:absolute;width:9px;height:9px;pointer-events:none}
+.panel:before{top:-1px;left:-1px;border-top:1px solid var(--cyan);border-left:1px solid var(--cyan)}.panel:after{right:-1px;bottom:-1px;border-right:1px solid var(--cyan);border-bottom:1px solid var(--cyan)}
+.toptools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.module-tabs{display:flex;gap:6px;flex-wrap:wrap}.module-tabs button{font-size:11px;padding:8px 10px}
+.modehint{color:var(--muted);font-size:10px}
+.stage{min-height:440px}.view{display:none}.view.active{display:block}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;color:var(--cyan);font-size:12px;letter-spacing:.08em}.section-title span:last-child{color:var(--muted);font-size:10px}
+canvas{display:block;width:100%;height:auto;background:#060d17;border:1px solid #1b3443}
+.topology{display:grid;grid-template-columns:minmax(250px,1fr) minmax(300px,1.2fr);gap:12px}.topology canvas{aspect-ratio:1.12}.topology .right canvas{aspect-ratio:1.9}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}.stat{border:1px solid #1e3442;padding:8px;background:#08121d;min-width:0}.stat small{display:block;color:var(--muted);font-size:9px}.stat b{font-size:14px;color:var(--cyan)}
+.matrix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.sample{border:1px solid #26354f;background:#080f1c;padding:5px;min-width:0}.sample canvas{aspect-ratio:1.35;border:0}.sample label{display:flex;justify-content:space-between;color:#9eb5d2;font-size:9px;margin-top:4px}
+.curve{margin-top:10px}.curve canvas{height:90px}
+.dialog-grid{display:grid;grid-template-columns:minmax(220px,.85fr) minmax(300px,1.35fr) 82px;gap:10px}.chatbox,.jsonbox,.monitor{min-height:340px;background:#07101b;border:1px solid #1c3444;padding:10px;min-width:0;overflow:hidden}.chatbox{display:flex;flex-direction:column}.avatar{height:76px;border:1px dashed #31536a;display:grid;place-items:center;color:#7699b4;margin-bottom:10px;background:radial-gradient(circle,#15253b,#07101b)}.bubble{padding:9px;border-left:2px solid var(--violet);background:#101a2a;margin:7px 0;color:#c7d8e6;overflow-wrap:anywhere}.bubble.user{border-color:var(--cyan)}.cache{margin-top:auto;color:var(--muted);font-size:10px;border-top:1px solid #1e3442;padding-top:8px}
+.jsonbox pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#9bb7cb;font-size:10px;line-height:1.7}.jsonbox .key{color:#83d9ff}.jsonbox .str{color:#d6a8ff}.jsonbox .num{color:#ffd77a}.monitor{display:flex;flex-direction:column;gap:12px}.meter{font-size:9px;color:var(--muted)}.meter b{display:block;color:var(--cyan);font-size:11px;margin-top:4px}.bar{height:4px;background:#172b39;margin-top:5px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--cyan))}
+.hero{position:relative;min-height:440px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at center,#142443 0,#08111f 48%,#060c15 78%)}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent}.hero-img{position:relative;z-index:1;max-height:390px;max-width:75%;object-fit:contain;filter:drop-shadow(0 0 18px #7e8fff77);animation:breathe 3.4s ease-in-out infinite}.hero-img.glitch{filter:drop-shadow(3px 0 #ff456a) drop-shadow(-3px 0 #42eaff);transform:translateX(2px)}@keyframes breathe{50%{transform:translateY(-8px) scale(1.015)}}
+.placeholder{position:relative;z-index:1;width:220px;height:330px;display:grid;place-items:center;filter:drop-shadow(0 0 24px #9c8cff55)}.placeholder svg{width:100%;height:100%;overflow:visible}.hero-label{position:absolute;z-index:2;bottom:14px;left:16px;color:#8ba8bd;font-size:10px}
+.hero-config{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:9px}.hero-config input{min-width:180px;flex:1;background:#07111b;border:1px solid #294252;padding:8px}
+.footer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:12px}.lyric{min-height:82px}.lyric .line{font-size:clamp(12px,2vw,16px);color:#dffaff;min-height:28px;margin-top:8px;overflow-wrap:anywhere}.controls{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.controls select,.controls input[type=file]{max-width:170px;background:#08121e;border:1px solid #294252;padding:7px}.timeline{display:grid;grid-template-columns:auto minmax(80px,1fr) auto;align-items:center;gap:10px;margin-top:10px;color:var(--muted);font-size:10px}.timeline input{width:100%;accent-color:var(--cyan)}
+input[type=file]{font-size:10px;max-width:100%}.uploadrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.uploadrow label{color:var(--muted);font-size:10px;display:flex;align-items:center;gap:6px}
+.statusgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}.status{border:1px solid var(--line);padding:8px;min-width:0;background:#09121d}.status small{display:block;color:var(--muted);font-size:9px}.status b{color:#c9e8ee;font-size:11px;overflow-wrap:anywhere}
+@media(max-width:850px){.topology{grid-template-columns:1fr 1fr}.dialog-grid{grid-template-columns:1fr 1.3fr}.monitor{grid-column:1/-1;min-height:0;flex-direction:row;flex-wrap:wrap}.meter{flex:1;min-width:70px}}
+@media(max-width:600px){header{position:relative}.hudwave{order:3;flex-basis:100%;height:20px}.headright{margin-left:auto}.topology{grid-template-columns:1fr}.topology canvas{aspect-ratio:1.35}.matrix{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.dialog-grid{grid-template-columns:1fr}.chatbox,.jsonbox{min-height:250px}.monitor{grid-column:auto}.footer{grid-template-columns:1fr}.controls>*{flex:1}.controls button{min-width:72px}.stage{min-height:0}.hero{min-height:380px}.stats,.statusgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.timeline{grid-template-columns:1fr auto}.timeline span:first-child{display:none}}
+</style></head>
 <body>
-<main>
 <header>
- <div><h1>小谜 / WORLD.EXECUTE(ME);</h1><p>TERMINAL VISUAL PLAYBACK · REVIEW BUILD 02</p></div>
- <span class="tag">LOCAL HTML · NO INSTALL</span>
+ <div class="brand"><strong>WORLD.EXECUTE(ME);</strong><small>xiaomi@station:~$ CYBER AUDIO ENGINEERING LAB</small></div>
+ <div class="hudwave" aria-label="audio energy"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <div class="headright"><span id="phase">01 / BOOT</span><span id="headtime">00:00 / 03:32</span></div>
 </header>
-<section class="screen">
- <canvas id="stage" width="960" height="540" aria-label="小谜终端动画画面"></canvas>
- <div class="overlay">SYS:// <b id="sceneTop">BOOT_SEQUENCE</b><br>SUBJECT: XIAOMI · RENDER: LIVE</div>
- <div class="bottom-overlay" id="corner">FRAME 0000<br>SIMULATION ACTIVE</div>
-</section>
-<section class="controls">
- <div class="buttons">
-  <button class="primary" id="play">▶ 播放</button>
-  <button id="restart">↺ 重播</button>
-  <button id="back">− 5 秒</button>
-  <button id="forward">+ 5 秒</button>
-  <label class="switch"><input id="debug" type="checkbox" checked> 核查信息</label>
-  <label class="switch">速度
-   <select id="speed" style="background:#0a1020;color:#dceaff;border:1px solid #405782;border-radius:6px;padding:5px">
-    <option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
-   </select>
-  </label>
- </div>
- <div class="timeline">
-  <input id="seek" type="range" min="0" max="240" step=".1" value="0">
-  <span class="time" id="clock">00:00 / 04:00</span>
- </div>
- <div class="markers"><span>BOOT</span><span>OBJECT</span><span>EXECUTION</span><span>CAT MODULE</span><span>SIMULATION</span><span>LOVE</span><span>GLITCH</span><span>FINAL</span></div>
-</section>
-<section class="info" id="info">
- <div class="meta">
-  <div class="cell"><small>当前场景</small><strong id="scene">BOOT_SEQUENCE</strong></div>
-  <div class="cell"><small>动作状态</small><strong id="action">IDLE</strong></div>
-  <div class="cell"><small>时间位置</small><strong id="position">00:00.0</strong></div>
-  <div class="cell"><small>渲染帧</small><strong id="frame">0000</strong></div>
- </div>
- <p class="note" id="desc">启动序列：系统唤醒，小谜等待连接。</p>
-</section>
-<p class="note">说明：这是可独立运行的视觉检查版。页面不包含歌曲音源；请在本地另行播放正版音轨。当前 4 分钟时间轴是策划占位，尚未按歌曲实际波形逐秒校准。</p>
+<main>
+ <div class="toptools"><div class="module-tabs">
+  <button class="active" data-view="0">[1] 拓扑星图</button><button data-view="1">[2] 采样矩阵</button><button data-view="2">[3] 对话与JSON流</button><button data-view="3">[4] 主角舞台</button>
+ </div><span class="modehint" id="automode">AUTO / TIME-DRIVEN VIEW</span></div>
+ <section class="panel stage">
+  <div class="view active" id="v0"><div class="topology">
+   <div><h3 class="section-title">POLAR SKY MAP <span>RA / DEC · LIVE SCAN</span></h3><canvas id="sky" width="520" height="460"></canvas></div>
+   <div class="right"><h3 class="section-title">ROUTE TOPOLOGY <span>PACKET TRACE</span></h3><canvas id="net" width="640" height="340"></canvas><div class="stats"><div class="stat"><small>ACTIVE NODES</small><b id="nodes">12</b></div><div class="stat"><small>AVG LATENCY</small><b id="latency">24.8ms</b></div><div class="stat"><small>PACKETS / SEC</small><b id="packets">1.2k</b></div><div class="stat"><small>FIT SCORE</small><b>0.9981</b></div></div><canvas id="fit" width="640" height="110" style="margin-top:8px"></canvas></div>
+  </div></div>
+  <div class="view" id="v1"><h3 class="section-title">DIFFUSION SAMPLING MATRIX <span>sample(n=12, sampler=DDIM)</span></h3><div class="matrix" id="matrix"></div><div class="curve"><h3 class="section-title">ALPHA SCHEDULE <span>alpha_bar(t) · LIVE</span></h3><canvas id="alpha" width="1100" height="100"></canvas></div></div>
+  <div class="view" id="v2"><h3 class="section-title">STREAM INSPECTOR <span>POST /chat/completions · MOCK TELEMETRY</span></h3><div class="dialog-grid">
+   <div class="chatbox"><div class="avatar">AVATAR / CHARACTER PREVIEW SLOT</div><small class="muted">xiaomi@station · assistant</small><div class="bubble">连接建立。正在等待输入流……</div><div class="bubble user">执行状态？</div><div class="bubble">WORLD.EXECUTE(ME); — stream active.</div><div class="cache">CACHE HIT <b style="color:var(--cyan)">87.4%</b> · KV RESIDENT · 18.2 MB</div></div>
+   <div class="jsonbox"><pre id="json"></pre></div>
+   <div class="monitor"><div class="meter">NOISE<b id="m1">0.18</b><div class="bar"><i style="width:18%"></i></div></div><div class="meter">UNET<b id="m2">92%</b><div class="bar"><i style="width:92%"></i></div></div><div class="meter">ATTN<b id="m3">68%</b><div class="bar"><i style="width:68%"></i></div></div><div class="meter">STREAM<b id="m4">LIVE</b><div class="bar"><i style="width:84%"></i></div></div></div>
+  </div></div>
+  <div class="view" id="v3"><h3 class="section-title">SUBJECT STAGE <span>CHARACTER COMPOSITE / RGB SCAN</span></h3><div class="hero" id="hero"><canvas id="heroFx" width="1000" height="500"></canvas><div class="placeholder" id="placeholder"><svg viewBox="0 0 220 330" role="img" aria-label="双马尾猫耳异色瞳剪影"><defs><linearGradient id="hair" x2="1" y2="1"><stop stop-color="#c5c8ff"/><stop offset=".55" stop-color="#7b83db"/><stop offset="1" stop-color="#3f4b8e"/></linearGradient><radialGradient id="orb"><stop stop-color="#fff"/><stop offset=".4" stop-color="#8deaff"/><stop offset="1" stop-color="#6b70bf"/></radialGradient></defs><path d="M76 94 Q10 55 22 8 Q75 24 92 89 M145 90 Q205 28 200 4 Q148 23 130 89" fill="url(#hair)" stroke="#c9d6ff" stroke-width="2"/><path d="M60 104 L44 28 L96 76 M126 76 L180 24 L163 105" fill="#a6b2ee" stroke="#d8e5ff" stroke-width="3"/><path d="M55 118 Q52 53 111 48 Q169 52 166 119 L154 220 Q112 259 66 220Z" fill="url(#hair)" stroke="#d7e4ff" stroke-width="2"/><ellipse cx="110" cy="130" rx="48" ry="56" fill="#e9dff0"/><path d="M62 119 Q66 62 111 68 Q159 66 160 119 L138 106 L120 132 L103 105 L80 133Z" fill="url(#hair)"/><ellipse cx="91" cy="132" rx="9" ry="13" fill="#ffd46c"/><ellipse cx="130" cy="132" rx="9" ry="13" fill="#ff527b"/><circle cx="91" cy="132" r="3" fill="#17243d"/><circle cx="130" cy="132" r="3" fill="#17243d"/><path d="M105 165 Q111 171 118 164" fill="none" stroke="#9c5976" stroke-width="2"/><path d="M68 211 Q110 190 154 211 L190 310 Q110 337 30 310Z" fill="#303c77" stroke="#8dddf0" stroke-width="2"/><path d="M69 215 L18 253 L40 294 L77 265 M151 215 L202 253 L180 294 L143 265" fill="#7e8bd1" stroke="#c7d5ff" stroke-width="3"/><path d="M110 204 L98 230 L122 230Z" fill="#ff719c"/><text x="110" y="42" text-anchor="middle" fill="#ffe18b" font-size="20">✦</text></svg></div><img class="hero-img" id="heroImg" alt="小谜立绘" hidden><div class="hero-label">SUBJECT: XIAOMI · HETEROCHROMIA: LEFT GOLD / RIGHT RED</div></div><div class="hero-config"><label class="muted">立绘 URL</label><input id="imgUrl" placeholder="也可在 JS 顶部设置 CHARACTER_IMG_URL"><button id="applyImg">应用立绘</button><label class="muted">或本地图片</label><input id="imgFile" type="file" accept="image/*"></div></div>
+ </section>
+ <section class="panel" style="margin-top:10px"><h3 class="section-title">STDOUT · LYRIC <span id="lyricState">WAITING FOR AUDIO / LRC</span></h3><div class="lyric"><div class="muted">&gt; <span id="prompt">system.boot()</span></div><div class="line" id="lyricLine">WORLD.EXECUTE(ME); // awaiting audio input</div></div>
+  <div class="controls"><button class="primary" id="play">▶ PLAY</button><button id="restart">↺ RESET</button><button id="auto" class="active">AUTO VIEW: ON</button><label class="muted">SPEED <select id="speed"><option>.5</option><option>.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label></div>
+  <div class="timeline"><span>00:00</span><input id="seek" type="range" min="0" max="212" step=".05" value="0"><span id="clock">00:00 / 03:32</span></div>
+  <div class="uploadrow"><label>歌曲音频 <input id="audioFile" type="file" accept="audio/*"></label><label>歌词文件 <input id="lyricFile" type="file" accept=".lrc,.srt,.txt,text/plain"></label><audio id="audio" preload="metadata" style="display:none"></audio></div>
+ </section>
+ <div class="statusgrid"><div class="status"><small>SCENE / PHASE</small><b id="sceneStatus">01 / BOOT</b></div><div class="status"><small>RENDER FRAME</small><b id="frameStatus">000000</b></div><div class="status"><small>ACTIVE MODULE</small><b id="moduleStatus">01 / TOPOLOGY</b></div><div class="status"><small>ENGINE STATUS</small><b id="engineStatus">SIMULATION READY</b></div></div>
+ <p class="muted" style="margin:10px 2px 0">LOCAL MEDIA ONLY · 音频与歌词仅在当前浏览器读取，不会上传。自动轮播为演示映射；导入实际歌曲后以音频时长驱动时间轴。请使用你有权使用的音源与歌词文件。</p>
 </main>
 <script>
+// 可在此处填入在线或相对路径透明 PNG；留空则显示矢量占位角色
+const CHARACTER_IMG_URL = "";
 (()=>{
-const c=document.getElementById('stage'),ctx=c.getContext('2d');
-const $=id=>document.getElementById(id);
-const W=960,H=540,D=240;
-let t=0,playing=false,last=0,raf=0,frame=0;
-const scenes=[
- [0,20,'BOOT_SEQUENCE','IDLE','系统唤醒。小谜从待机界面睁开眼睛。'],
- [20,48,'OBJECT_BUILD','OPEN','对象构建：字符、光点与主体轮廓逐步生成。'],
- [48,82,'EXECUTION','WAVE','执行阶段：能量线与终端指令向外扩散。'],
- [82,112,'CAT_MODULE','CAT_PURR','猫咪模块启动，耳朵与尾巴进入节奏动作。'],
- [112,150,'SIMULATION','DANCE','模拟空间：星点旋转，裙摆与发丝随节奏摆动。'],
- [150,184,'LOVE_PROTOCOL','HEART','LOVE 协议：心形与金红色粒子聚合。'],
- [184,216,'GLITCH_OVERLOAD','GLITCH','故障过载：画面错位、扫描线与数据碎片。'],
- [216,240,'FINAL_PROCESS','FADE','最终进程：光芒收束，小谜留下终端签名。']
-];
-const stars=Array.from({length:130},(_,i)=>({x:(i*137.51)%W,y:(i*79.17)%H,z:.4+(i%7)*.18,p:i*1.7}));
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const lerp=(a,b,p)=>a+(b-a)*p;
-function sceneAt(x){return scenes.find(s=>x>=s[0]&&x<s[1])||scenes[7]}
-function text(s,x,y,size=16,color='#8feaff',align='left'){ctx.font=`${size}px monospace`;ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(s,x,y)}
-function line(x1,y1,x2,y2,color='#294b75',w=1){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
-function heart(x,y,r,color){ctx.save();ctx.translate(x,y);ctx.scale(r/15,r/15);ctx.beginPath();ctx.moveTo(0,12);ctx.bezierCurveTo(-34,-10,-16,-28,0,-12);ctx.bezierCurveTo(16,-28,34,-10,0,12);ctx.fillStyle=color;ctx.fill();ctx.restore()}
-function drawGirl(x,y,scale,pose,tm,glitch=0){
- ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
- const bob=Math.sin(tm*5)*2, sway=Math.sin(tm*2.6)*4;
- // hair behind body
- ctx.fillStyle='#b7c7e7';ctx.strokeStyle='#d8e5ff';ctx.lineWidth=2;
- ctx.beginPath();ctx.moveTo(-37,-80);ctx.quadraticCurveTo(-72,-35,-59,44);ctx.quadraticCurveTo(-61,85,-83,111);ctx.quadraticCurveTo(-31,101,-25,48);ctx.lineTo(26,46);ctx.quadraticCurveTo(44,91,76,106);ctx.quadraticCurveTo(54,45,57,-28);ctx.quadraticCurveTo(48,-91,0,-99);ctx.fill();ctx.stroke();
- // tail
- ctx.strokeStyle='#d7e4ff';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(34,49);ctx.bezierCurveTo(86,62,88,5+sway,63,-7+sway);ctx.stroke();
- ctx.strokeStyle='#9beaff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(35,49);ctx.bezierCurveTo(82,60,82,7+sway,62,-6+sway);ctx.stroke();
- // ears
- ctx.fillStyle='#dce8ff';ctx.strokeStyle='#dce8ff';ctx.lineWidth=2;
- ctx.beginPath();ctx.moveTo(-34,-77);ctx.lineTo(-50,-123);ctx.lineTo(-9,-96);ctx.closePath();ctx.fill();
- ctx.beginPath();ctx.moveTo(20,-96);ctx.lineTo(51,-127);ctx.lineTo(48,-73);ctx.closePath();ctx.fill();
- ctx.fillStyle='#ff8ba9';ctx.beginPath();ctx.moveTo(-35,-88);ctx.lineTo(-43,-112);ctx.lineTo(-20,-96);ctx.fill();
- ctx.beginPath();ctx.moveTo(32,-96);ctx.lineTo(45,-114);ctx.lineTo(43,-87);ctx.fill();
- // dress and sleeves
- ctx.fillStyle='#394e78';ctx.strokeStyle='#b7d9ff';ctx.lineWidth=2;
- ctx.beginPath();ctx.moveTo(-24,-26);ctx.lineTo(23,-26);ctx.lineTo(47,61);ctx.quadraticCurveTo(0,82,-48,61);ctx.closePath();ctx.fill();ctx.stroke();
- ctx.fillStyle='#e2eaff';
- ctx.beginPath();ctx.moveTo(-24,-22);ctx.lineTo(-59,0);ctx.lineTo(-43,37);ctx.lineTo(-23,24);ctx.closePath();ctx.fill();ctx.stroke();
- ctx.beginPath();ctx.moveTo(23,-22);ctx.lineTo(59,0);ctx.lineTo(44,37);ctx.lineTo(24,24);ctx.closePath();ctx.fill();ctx.stroke();
- // collar / bow
- ctx.fillStyle='#ff6e93';ctx.beginPath();ctx.moveTo(-13,-27);ctx.lineTo(0,-10);ctx.lineTo(13,-27);ctx.lineTo(0,-21);ctx.closePath();ctx.fill();
- // face
- ctx.fillStyle='#f2dce5';ctx.strokeStyle='#f7eaff';
- ctx.beginPath();ctx.ellipse(0,-62+bob,35,39,0,0,Math.PI*2);ctx.fill();ctx.stroke();
- // bangs
- ctx.fillStyle='#c5d4f1';ctx.beginPath();ctx.moveTo(-35,-70);ctx.quadraticCurveTo(-40,-112,2,-108);ctx.quadraticCurveTo(39,-105,36,-68);ctx.lineTo(17,-78);ctx.lineTo(3,-56);ctx.lineTo(-8,-78);ctx.lineTo(-25,-60);ctx.closePath();ctx.fill();
- // heterochromia
- const blink=(Math.sin(tm*1.4)>0.985)?0.12:1;
- ctx.fillStyle='#f8f9ff';ctx.beginPath();ctx.ellipse(-14,-62+bob,8,9*blink,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(14,-62+bob,8,9*blink,0,0,7);ctx.fill();
- ctx.fillStyle='#ff536e';ctx.beginPath();ctx.ellipse(-14,-62+bob,4.2,7*blink,0,0,7);ctx.fill();
- ctx.fillStyle='#ffd15e';ctx.beginPath();ctx.ellipse(14,-62+bob,4.2,7*blink,0,0,7);ctx.fill();
- ctx.fillStyle='#202941';ctx.fillRect(-15,-66+bob,2,5);ctx.fillRect(13,-66+bob,2,5);
- ctx.strokeStyle='#a64f72';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-5,-42+bob);ctx.quadraticCurveTo(0,-38,6,-43);ctx.stroke();
- // hair accessory star
- text('✦',-25,-94,18,'#ffd76c','center');
- // pose arms
- ctx.strokeStyle='#f2dce5';ctx.lineWidth=8;ctx.lineCap='round';
- if(pose==='WAVE'||pose==='OPEN'||pose==='HEART'){
-  let armY=pose==='WAVE'?-69:-37;
-  ctx.beginPath();ctx.moveTo(34,-15);ctx.quadraticCurveTo(62,-35,54,armY);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(54,armY);ctx.lineTo(48,armY-13);ctx.stroke();
- }else{
-  ctx.beginPath();ctx.moveTo(-31,-13);ctx.lineTo(-48,17);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(31,-13);ctx.lineTo(48,17);ctx.stroke();
- }
- ctx.restore();
-}
-function draw(){
- const s=sceneAt(t),local=(t-s[0])/(s[1]-s[0]);frame++;
- ctx.fillStyle='#050914';ctx.fillRect(0,0,W,H);
- // subtle grid
- ctx.strokeStyle='#101d35';ctx.lineWidth=1;
- for(let x=0;x<W;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
- for(let y=0;y<H;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
- stars.forEach(a=>{let yy=(a.y+t*18*a.z)%H;ctx.globalAlpha=.25+.55*(.5+.5*Math.sin(t*2+a.p));ctx.fillStyle='#a9dcff';ctx.fillRect(a.x,yy,2*a.z,2*a.z)});ctx.globalAlpha=1;
- // horizon rings
- ctx.save();ctx.translate(480,285);ctx.strokeStyle='#1b4770';ctx.lineWidth=1;
- for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(0,0,125+i*47,44+i*18,Math.sin(t*.3)*.12,0,Math.PI*2);ctx.stroke()}ctx.restore();
- text('WORLD.EXECUTE(ME);',480,66,23,'#b7eaff','center');
- text('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',480,88,12,'#34547a','center');
- // scene effects
- if(s[2]==='OBJECT_BUILD'||s[2]==='EXECUTION'){
-  for(let i=0;i<24;i++){let a=t*1.4+i*Math.PI*2/24,r=110+Math.sin(t*3+i)*24;let x=480+Math.cos(a)*r,y=285+Math.sin(a)*r*.55;ctx.fillStyle=i%3?'#6ce8ff':'#ffd36b';ctx.fillRect(x,y,3,3)}
-  for(let i=0;i<8;i++)text(['const','object','=>','{','render','true','}',';'][i],90+i*105,145+(i%2)*20,12,'#557ca8');
- }
- if(s[2]==='CAT_MODULE'){for(let i=0;i<6;i++)heart(170+i*125,150+Math.sin(t*3+i)*18,8,'#ff668d')}
- if(s[2]==='LOVE_PROTOCOL'){for(let i=0;i<13;i++){let a=t*1.2+i*6.28/13;heart(480+Math.cos(a)*170,270+Math.sin(a)*90,10,'#ff557f')}text('LOVE = TRUE ?',480,150,19,'#ffd66b','center')}
- if(s[2]==='GLITCH_OVERLOAD'){
-  for(let i=0;i<10;i++){let yy=(i*53+t*85)%H;ctx.fillStyle=i%2?'#ff416d':'#4ce7ff';ctx.globalAlpha=.28;ctx.fillRect((i*91+t*43)%W,yy,150+(i%3)*40,3)}ctx.globalAlpha=1;
-  for(let i=0;i<12;i++)text(['0xFF','ERROR','0101','NULL','♡','RETRY'][i%6],(i*83+t*29)%W,(i*47+t*17)%H,12,i%2?'#ff658e':'#64eaff');
- }
- let pose=s[3];if(s[2]==='FINAL_PROCESS')pose='FADE';
- let gx=480+Math.sin(t*1.7)*10,gy=302+Math.sin(t*4)*3;
- let alpha=s[2]==='FINAL_PROCESS'?1-local*.72:1;
- ctx.globalAlpha=alpha;
- drawGirl(gx,gy,1.16,pose,t,s[2]==='GLITCH_OVERLOAD'?1:0);
- ctx.globalAlpha=1;
- if(s[2]==='GLITCH_OVERLOAD'&&Math.sin(t*25)>0.45){ctx.globalAlpha=.24;drawGirl(gx+12,gy,1.16,pose,t);ctx.globalAlpha=1}
- if(s[2]==='BOOT_SEQUENCE'){ctx.fillStyle='#091326';ctx.fillRect(0,420,960,120);text('INITIALIZING SUBJECT...',60,460,15,'#83dfff');text('AWAITING INPUT_',60,490,15,'#ffd66b')}
- else if(s[2]==='FINAL_PROCESS'){text('THANK YOU FOR EXECUTING ME.',480,462,18,'#ffd66b','center');text('小谜 // PROCESS COMPLETE',480,490,12,'#91dfff','center')}
- else {text(s[2],480,475,15,'#9fdfff','center');text(s[4],480,500,11,'#687fa8','center')}
- if($('debug').checked){
-  ctx.fillStyle='#0a1325dd';ctx.fillRect(16,510,310,22);text(`SCENE:${s[2]}  ACTION:${s[3]}  T:${t.toFixed(1)}s`,25,526,11,'#a5c9e8');
- }
- $('sceneTop').textContent=s[2];$('scene').textContent=s[2];$('action').textContent=s[3];$('position').textContent=fmt(t,1);$('frame').textContent=String(frame).padStart(4,'0');$('corner').innerHTML=`FRAME ${String(frame).padStart(4,'0')}<br>${playing?'PLAYING':'PAUSED'} · ${Math.round(t/D*100)}%`;
- $('desc').textContent=s[4];$('seek').value=t;$('clock').textContent=fmt(t,0)+' / 04:00';
-}
-function fmt(v,dec=0){let m=Math.floor(v/60),ss=v-m*60;return String(m).padStart(2,'0')+':'+(dec?ss.toFixed(dec).padStart(4,'0'):String(Math.floor(ss)).padStart(2,'0'))}
-function tick(now){if(!playing)return;if(!last)last=now;let dt=(now-last)/1000;last=now;t+=dt*Number($('speed').value);if(t>=D){t=D;playing=false;$('play').textContent='▶ 播放';last=0}draw();if(playing)raf=requestAnimationFrame(tick)}
-function start(){if(t>=D)t=0;playing=true;last=0;$('play').textContent='Ⅱ 暂停';cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
-$('play').onclick=()=>{if(playing){playing=false;last=0;cancelAnimationFrame(raf);$('play').textContent='▶ 播放';draw()}else start()};
-$('restart').onclick=()=>{playing=false;last=0;cancelAnimationFrame(raf);t=0;$('play').textContent='▶ 播放';draw()};
-$('back').onclick=()=>{t=clamp(t-5,0,D);draw()};$('forward').onclick=()=>{t=clamp(t+5,0,D);draw()};
-$('seek').oninput=e=>{t=Number(e.target.value);draw()};
-$('debug').onchange=draw;$('speed').onchange=()=>{last=0};
-window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.code==='Space'){e.preventDefault();$('play').click()}if(e.code==='ArrowLeft'){$('back').click()}if(e.code==='ArrowRight'){$('forward').click()}});
-draw();
+const $=id=>document.getElementById(id), audio=$('audio');
+let duration=212,t=0,playing=false,auto=true,manualView=-1,frame=0,last=0,raf=0,lyrics=[],audioURL='',lyricText='';
+const views=['TOPOLOGY','SAMPLING','STREAM','SUBJECT'];
+const phases=[[0,.12,'01 / BOOT'],[.12,.3,'02 / OBJECT'],[.3,.53,'03 / EXECUTE'],[.53,.72,'04 / SIMULATION'],[.72,.88,'04 / GLITCH'],[.88,1,'05 / FINAL']];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const fmt=s=>{s=Math.max(0,s||0);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0')};
+function phaseAt(p){return phases.find(a=>p>=a[0]&&p<a[1])||phases.at(-1)}
+function setView(n,manual=false){manualView=manual?n:-1;document.querySelectorAll('.view').forEach((e,i)=>e.classList.toggle('active',i===n));document.querySelectorAll('[data-view]').forEach((e,i)=>e.classList.toggle('active',i===n));$('moduleStatus').textContent=String(n+1).padStart(2,'0')+' / '+views[n];$('automode').textContent=manual?'MANUAL / VIEW LOCKED':'AUTO / TIME-DRIVEN VIEW'}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(Number(b.dataset.view),true));
+$('auto').onclick=()=>{auto=!auto;manualView=-1;$('auto').textContent='AUTO VIEW: '+(auto?'ON':'OFF');$('auto').classList.toggle('active',auto);if(auto)syncView()};
+function syncView(){if(!auto||manualView>=0)return;const p=t/duration;setView(p<.25?0:p<.5?1:p<.76?2:3,false)}
+function ctx(id){return $(id).getContext('2d')}
+function drawSky(tm){let c=ctx('sky'),w=520,h=460,cx=260,cy=230,r=184;c.clearRect(0,0,w,h);c.fillStyle='#060d17';c.fillRect(0,0,w,h);c.save();c.translate(cx,cy);for(let k=1;k<=4;k++){c.beginPath();c.arc(0,0,r*k/4,0,Math.PI*2);c.strokeStyle='#254354';c.stroke()}for(let a=0;a<12;a++){let q=a*Math.PI/6;c.beginPath();c.moveTo(Math.cos(q)*r,Math.sin(q)*r);c.lineTo(-Math.cos(q)*r,-Math.sin(q)*r);c.strokeStyle='#1b3442';c.stroke()}for(let i=0;i<100;i++){let a=i*2.399,rr=(i*47%175);c.globalAlpha=.35+.55*(.5+.5*Math.sin(tm*2+i));c.fillStyle=i%9===0?'#ffd77a':'#8cecff';c.fillRect(Math.cos(a)*rr,Math.sin(a)*rr,2,2)}c.globalAlpha=1;c.strokeStyle='#ff668c';c.setLineDash([5,5]);c.beginPath();c.arc(0,0,80+8*Math.sin(tm*2),0,Math.PI*2);c.stroke();c.setLineDash([]);c.strokeRect(45*Math.cos(tm),45*Math.sin(tm),30,30);c.restore();c.fillStyle='#7d9cac';c.font='10px monospace';c.fillText('N  00h',8,14);c.fillText('DEC +90',8,cy);c.fillText('RA 12h',w-65,h-8)}
+function drawNet(tm){let c=ctx('net'),w=640,h=340;c.clearRect(0,0,w,h);c.fillStyle='#060d17';c.fillRect(0,0,w,h);let pts=[[320,160],[320,45],[490,80],[560,180],[480,280],[320,300],[145,280],[75,170],[150,70],[320,160],[430,170],[220,165]];for(let i=1;i<pts.length;i++){let a=pts[0],b=pts[i];c.strokeStyle='#24475b';c.lineWidth=1;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();let p=(tm*.45+i*.137)%1;c.fillStyle='#7cecff';c.beginPath();c.arc(a[0]+(b[0]-a[0])*p,a[1]+(b[1]-a[1])*p,3,0,7);c.fill()}pts.forEach((p,i)=>{c.beginPath();c.arc(...p,i===0?10:6,0,7);c.fillStyle=i===0?'#ffd77a':'#7cecff';c.fill();c.fillStyle='#9db8c8';c.font='10px monospace';c.fillText(i===0?'CORE':`NODE_${String(i).padStart(2,'0')}`,p[0]+9,p[1]-8)})}
+function drawFit(tm){let c=ctx('fit'),w=640,h=110;c.clearRect(0,0,w,h);c.fillStyle='#07111b';c.fillRect(0,0,w,h);c.strokeStyle='#203747';c.beginPath();for(let i=0;i<6;i++){c.moveTo(0,i*20);c.lineTo(w,i*20)}c.stroke();c.strokeStyle='#a78bfa';c.beginPath();for(let x=0;x<w;x+=4){let y=54+Math.sin(x*.025+tm)*20+Math.sin(x*.07)*8;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
+function drawAlpha(tm){let c=ctx('alpha'),w=1100,h=100;c.clearRect(0,0,w,h);c.fillStyle='#07111b';c.fillRect(0,0,w,h);c.strokeStyle='#9e8bff';c.beginPath();for(let x=0;x<w;x+=4){let q=x/w,y=12+(1-Math.exp(-5*q))*68+Math.sin(tm*2+q*12)*3;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.fillStyle='#8ba9bb';c.font='10px monospace';c.fillText('t=0',8,93);c.fillText('t=1',w-32,93)}
+function makeSamples(){let root=$('matrix');for(let n=0;n<12;n++){let d=document.createElement('div');d.className='sample';d.innerHTML=`<canvas width="240" height="150" id="samp${n}"></canvas><label><span>#${String(n).padStart(4,'0')}</span><span class="progress">DDIM</span></label>`;root.appendChild(d)}}
+function drawSample(n,tm){let c=ctx('samp'+n);if(!c)return;let w=240,h=150;c.clearRect(0,0,w,h);c.fillStyle='#080d1b';c.fillRect(0,0,w,h);let progress=clamp((tm%18)/18,0,1),seed=n*83;for(let y=0;y<h;y+=4)for(let x=0;x<w;x+=4){let noise=Math.sin(x*12.989+y*78.233+seed)*43758.5453;noise-=Math.floor(noise);let silhouette=Math.pow((x-120)/65,2)+Math.pow((y-73)/65,2)<1||((y>83&&y<143)&&Math.abs(x-120)<(y-75)*.72);if(noise>progress*.82||silhouette&&noise<.8){c.fillStyle=`rgba(${80+noise*70},${70+noise*40},${170+noise*80},${.2+progress*.75})`;c.fillRect(x,y,3,3)}}c.fillStyle='#8deaff';c.fillRect(8,8,Math.floor(224*progress),2);let label=$('samp'+n).parentElement.querySelector('.progress');label.textContent=Math.round(progress*100)+'%'}
+function drawHeroFx(tm){let c=ctx('heroFx'),w=c.canvas.width,h=c.canvas.height;c.clearRect(0,0,w,h);c.save();c.translate(w/2,h/2);for(let r=75;r<260;r+=35){c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.strokeStyle='#4e83ad44';c.stroke()}for(let i=0;i<90;i++){let a=i*2.4+tm*.15,r=(i*31%245);c.fillStyle=i%6?'#83dfff77':'#ffd77a';c.fillRect(Math.cos(a)*r,Math.sin(a)*r,2,2)}for(let i=0;i<4;i++){let a=tm*1.3+i*Math.PI/2;c.fillStyle='#d5d8ff';c.globalAlpha=.5+.5*Math.sin(tm*3+i);c.font='18px monospace';c.fillText('✦',Math.cos(a)*170,Math.sin(a)*120)}c.restore();c.globalAlpha=1}
+const jsonBase={model:"xiaomi-experimental",stream:true,prompt_cache_hit_tokens:18432,prompt_cache_miss_tokens:265,input_tokens:4096,temperature:0.7,noise_level:0.18,unet_steps:24,attention:"flash",messages:[{role:"system",content:"WORLD.EXECUTE(ME);"} ,{role:"user",content:"initialize subject xiaomi"}]};
+function drawJson(tm){let o={...jsonBase,sequence:Math.floor(tm*24),timestamp:tm.toFixed(2),noise_level:(.18+.04*Math.sin(tm)).toFixed(3),stream_state:playing?'active':'standby'};$('json').innerHTML=JSON.stringify(o,null,2).replace(/("[^"]+")(?=:)/g,'<span class="key">$1</span>').replace(/: ("[^"]*")/g,': <span class="str">$1</span>').replace(/: (\d+(?:\.\d+)?)/g,': <span class="num">$1</span>');$('m1').textContent=o.noise_level;$('m2').textContent=(88+Math.sin(tm)*5|0)+'%';$('m3').textContent=(65+Math.cos(tm*.7)*9|0)+'%';$('m4').textContent=playing?'LIVE':'IDLE'}
+function lyricAt(sec){if(!lyrics.length)return lyricText||'WORLD.EXECUTE(ME); // awaiting lyric timeline';let found=lyrics[0].text;for(const l of lyrics){if(l.time<=sec)found=l.text;else break}return found}
+function update(){let p=t/duration,ph=phaseAt(p);$('phase').textContent=ph[2];$('headtime').textContent=fmt(t)+' / '+fmt(duration);$('clock').textContent=fmt(t)+' / '+fmt(duration);$('seek').max=duration;$('seek').value=t;$('lyricLine').textContent=lyricAt(t);$('sceneStatus').textContent=ph[2];$('frameStatus').textContent=String(frame).padStart(6,'0');$('engineStatus').textContent=playing?'AUDIO STREAMING':'SIMULATION READY';syncView();drawSky(t);drawNet(t);drawFit(t);drawAlpha(t);for(let i=0;i<12;i++)drawSample(i,t+i*.7);drawHeroFx(t);drawJson(t)}
+function tick(now){if(!playing)return;if(!last)last=now;let dt=(now-last)/1000;last=now;if(audio.src&&!audio.paused)t=audio.currentTime;else t=Math.min(duration,t+dt*Number($('speed').value));if(t>=duration){t=duration;pause()}frame++;update();if(playing)raf=requestAnimationFrame(tick)}
+function play(){if(audio.src){audio.playbackRate=Number($('speed').value);audio.play().catch(()=>{});}playing=true;last=0;$('play').textContent='Ⅱ PAUSE';cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
+function pause(){playing=false;audio.pause();last=0;cancelAnimationFrame(raf);$('play').textContent='▶ PLAY';update()}
+$('play').onclick=()=>playing?pause():play();$('restart').onclick=()=>{pause();t=0;if(audio.src)audio.currentTime=0;frame=0;update()};
+$('seek').oninput=e=>{t=Number(e.target.value);if(audio.src)audio.currentTime=t;update()};
+$('speed').onchange=()=>{audio.playbackRate=Number($('speed').value)};
+$('audioFile').onchange=e=>{let f=e.target.files[0];if(!f)return;if(audioURL)URL.revokeObjectURL(audioURL);audioURL=URL.createObjectURL(f);audio.src=audioURL;audio.onloadedmetadata=()=>{duration=audio.duration||212;t=0;update();$('lyricState').textContent='AUDIO LOADED · '+f.name};audio.load()};
+$('lyricFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;let raw=await f.text();let rows=[];for(let line of raw.split(/\r?\n/)){let m=[...line.matchAll(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g)];if(m.length){let text=line.replace(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g,'').trim();for(let x of m)rows.push({time:Number(x[1])*60+Number(x[2])+Number('0.'+(x[3]||0)),text})}}if(!rows.length){let blocks=raw.split(/\n\s*\n/);for(let block of blocks){let m=block.match(/(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s+-->\s+/);if(m){let text=block.replace(/^[\s\S]*?-->[^\n]*\n?/,'').trim().replace(/\n/g,' ');rows.push({time:Number(m[1])*3600+Number(m[2])*60+Number(m[3])+Number(m[4])/1000,text})}}}lyrics=rows.sort((a,b)=>a.time-b.time);if(!rows.length){let lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);lyrics=lines.map((text,i)=>({time:duration*i/Math.max(1,lines.length),text}));}lyricText='';$('lyricState').textContent=rows.length?`LRC SYNC · ${rows.length} LINES`:'TEXT MODE · NO TIMESTAMPS';update()};
+function applyImg(url){if(!url){$('heroImg').hidden=true;$('placeholder').hidden=false;return}$('heroImg').src=url;$('heroImg').hidden=false;$('placeholder').hidden=true;$('heroImg').onerror=()=>{ $('heroImg').hidden=true;$('placeholder').hidden=false;alert('立绘加载失败，请检查图片链接或改用本地图片。')}}
+$('applyImg').onclick=()=>applyImg($('imgUrl').value.trim());$('imgFile').onchange=e=>{let f=e.target.files[0];if(f)applyImg(URL.createObjectURL(f))};if(CHARACTER_IMG_URL)applyImg(CHARACTER_IMG_URL);
+makeSamples();update();setInterval(()=>{if(!playing){drawSky(t+performance.now()/10000);drawHeroFx(t+performance.now()/10000)}},100);
 })();
-</script>
-</body>
-</html>
+</script></body></html>
